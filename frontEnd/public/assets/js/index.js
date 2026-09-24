@@ -28,32 +28,34 @@ form.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("click", function (event) {
-  //console.log("teste");
   if (event.target.classList.contains("btn-delete")) {
     const taskId = event.target.dataset.noteId;
     console.log("btn-delete " + taskId);
     modalDelete(taskId);
   } else if (event.target.classList.contains("btn-copy")) {
-
     const card = event.target.closest(".group-content");
 
-
     modalCopy(card, true);
-
   } else if (event.target.classList.contains("btn-edit")) {
-    const taskId = event.target.dataset.noteId;
-    console.log("btn-edit " + taskId +"ID ");
+    const card = event.target.closest(".group-content");
+    const taskId = card.dataset.noteId;
+
+    console.log("btn-edit " + taskId + " ID ");
     editTask(taskId);
   } else if (event.target.classList.contains("btn-cancel-edit")) {
     const taskId = event.target.dataset.noteId;
     const editModal = document.querySelector(".form-edit");
     editModal.remove();
     closeModal(".edit-modal");
+  } else if (event.target.classList.contains("btn-save-task")) {
+    const taskId = document.querySelector(".container-form-edit");
+    updateTask(taskId);
+    console.log("salvado..." + taskId.dataset.noteId);
   }
 
   if (event.target.type === "checkbox") {
-    const taskId = event.target.dataset.noteId;
-
+    const card = event.target.closest(".group-content");
+    const taskId = card.dataset.noteId;
     disableTask(taskId);
   }
 
@@ -66,19 +68,20 @@ document.addEventListener("click", function (event) {
   if (event.target.id == "no-continue") {
     closeModal(".div-question");
   }
- // console.log(event.target);
+  // console.log(event.target);
 });
 
 function modalDelete(taskId) {
   const title = "DELETAR NOTA";
   const text = "Deseja realmente apagar definitivamente essa nota?";
-  setValuesTags(title, text);
+  setValuesTags(title, text, false);
 }
 
 function modalCopy(card, copy) {
   setValuesTags(
     "COPIAR NOTA",
     "Deseja copiar o conteúdo dessa nota para sua area de transferencia?",
+    false,
   );
   console.log("CARD " + card);
   const btn = document.querySelector("#yes-continue");
@@ -96,21 +99,30 @@ function modalCopy(card, copy) {
   }
 }
 
+function setValuesTags(title, text, isEdit) {
+  if (isEdit == true) {
+    const tagTitle = document.querySelector("#title-task-edit");
+    const tagText = document.querySelector("#Textarea-edit");
 
-function setValuesTags(title, text) {
-  const divQuestion = document.querySelector(".div-question");
+    tagTitle.value = title;
+    tagText.value = text;
+    disableBody();
+  } else if (isEdit === false) {
+    const divQuestion = document.querySelector(".div-question");
 
-  const tagTitle = document.querySelector("#alert-title");
-  const tagText = document.querySelector("#alert-text");
+    const tagTitle = document.querySelector("#alert-title");
+    const tagText = document.querySelector("#alert-text");
 
-  divQuestion.classList.remove("hidden");
-  tagTitle.textContent = title;
-  tagText.textContent = text;
-  disableBody();
+    divQuestion.classList.remove("hidden");
+    tagTitle.textContent = title;
+    tagText.textContent = text;
+    disableBody();
+  }
 }
 
 function closeModal(classDiv) {
   console.log(classDiv);
+  console.log("close modal");
   const DivSelected = document.querySelector(classDiv);
 
   if (!DivSelected.classList.contains("hidden")) {
@@ -149,7 +161,6 @@ function disableBody() {
   }
 }
 
-
 function editTask(taskId) {
   //busca no banco
   const editModal = document.querySelector(".edit-modal");
@@ -165,7 +176,7 @@ function editTask(taskId) {
   disableBody();
 
   modaFormEdit.innerHTML = `
-      <div class="container-fluid container-form-edit d-flex justify-content-center rounded-3 align-items-center pt-5 pb-5 gap-2 flex-column text-center">
+      <div class="container-fluid container-form-edit d-flex justify-content-center rounded-3 align-items-center pt-5 pb-5 gap-2 flex-column text-center" data-note-id="${taskId}">
       <h1>Editando Nota</h1>
         <div class="input-group input-group-edit input-group-lg div-input-title-edit">
           <input type="text" class="form-control " placeholder="Título da sua nota aqui..." id="title-task-edit" name="task" />
@@ -177,17 +188,55 @@ function editTask(taskId) {
         <button type="button" class="btn btn-warning btn-lg text-nowrap btn-cancel-edit">
           Cancelar
         </button>
-        <button type="button" class=" btn btn-primary btn-lg text-nowrap btn-task">
+        <button type="button" class=" btn btn-primary btn-lg text-nowrap btn-task btn-save-task">
           Salvar
         </button>
         </div>
       </div>`;
-  console.log(editModal.childNodes);
-
 
   editModal.appendChild(modaFormEdit);
+  setValueModalEdit(taskId);
 }
 
+async function updateTask(taskId) {
+  try {
+    const tagTitle = document.querySelector("#title-task-edit");
+    const tagText = document.querySelector("#Textarea-edit");
+
+    const dados = {
+      id: taskId,
+      titulo: tagTitle.value,
+      descricao: tagText.value,
+      realizada: 0,
+    };
+    const updateTask = await fetch("/api.php?action=update", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(dados),
+    });
+
+    const response = await updateTask.json();
+    console.log(response);
+
+    /* 22 de setembro as 22:31*/
+  } catch (error) {
+    console.error("Erro: ", error);
+  }
+}
+async function setValueModalEdit(IdTask) {
+  try {
+    const response = await fetch(`/api.php?action=show&id=${IdTask}`);
+    const dados = await response.json();
+
+    setValuesTags(dados.titulo, dados.descricao, true);
+
+    console.warn(dados.titulo);
+  } catch (error) {
+    console.error("Erro: ", error);
+  }
+}
 
 function disableTaskArea() {
   const taskArea = document.querySelector(".task-area");
