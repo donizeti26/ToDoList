@@ -36,6 +36,23 @@ services:
         - mysql_data:/var/lib/mysql
         - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
 
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    container_name: todolist-playwright
 
+    working_dir: /work
+
+    profiles:
+      - testing
+
+    volumes:
+      - ./tests:/work
+      - playwright_node_modules:/work/node_modules
+
+    depends_on:
+      - nginx
+
+    command: sh -c "npm install && npx playwright test"
 volumes:
   mysql_data:
+  playwright_node_modules:

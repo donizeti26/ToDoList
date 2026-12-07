@@ -23,6 +23,14 @@ class taskController
   {
     $task = Task::updateTask($id, $titulo, $descricao, $realizada);
 
-    echo json_encode($task);
+    $sucess = ($task > 0);
+
+    $resposta = [
+      'success' => $sucess,
+      'message' => $sucess ? 'Tarefa atualizada com sucesso!' : 'Nenhuma alteração foi feita ou a tarefa não existe.'
+    ];
+    header('Content-Type: application/json');
+    echo json_encode($resposta);
+    exit;
   }
 }
